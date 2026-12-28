@@ -14,7 +14,6 @@ The full write-up with every step and screenshot is the [hands-on report (PDF)](
 - [Skills demonstrated](#skills-demonstrated)
 - [Environment and getting started](#environment-and-getting-started)
 - [Lessons learned](#lessons-learned)
-- [Roadmap](#roadmap)
 - [Acknowledgments](#acknowledgments)
 
 ## About
@@ -106,11 +105,6 @@ report/                        Hands-on report (PDF)
 - **Pin package versions.** Unpinned installs repeatedly pulled in versions that were too new and broke the setup.
 - **Keep the configuration consistent with the model.** Input names, shapes and data types in the config must match the exported model.
 - **State the limits.** Each result notes what was not tested, so that it is not read as more than it is.
-
-## Roadmap
-
-- [x] Add the Part 8 results
-- [x] Add a folder for each part with the commands and screenshots
 
 ## Acknowledgments
 
