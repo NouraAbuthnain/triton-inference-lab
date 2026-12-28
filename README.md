@@ -4,6 +4,8 @@ Practical walkthrough of NVIDIA Triton Inference Server, following the official 
 
 Independent hands-on notes and measurements. Not affiliated with NVIDIA.
 
+The full write-up with every step and screenshot is the [hands-on report (PDF)](report/Triton-Conceptual-Guide-Report.pdf).
+
 ## Table of contents
 
 - [About](#about)
@@ -35,21 +37,21 @@ Measurements were taken on a shared RTX A4000. They are lower than the guide's A
 
 ## Work completed
 
-**Part 1: Deploying models.** Served two models together to read text in a photo: EAST for text detection and a recognizer for reading it. Converted both models to ONNX, built the model repository, wrote the configurations, and loaded and unloaded models on a running server.
+**Part 1: Deploying models.** Served two models together to read text in a photo: EAST for text detection and a recognizer for reading it. Converted both models to ONNX, built the model repository, wrote the configurations, and loaded and unloaded models on a running server. [Details](part-1-model-deployment/README.md).
 
-**Part 2: Resource utilization.** Evaluated dynamic batching, which groups requests, and instance groups, which run more than one copy of a model.
+**Part 2: Resource utilization.** Evaluated dynamic batching, which groups requests, and instance groups, which run more than one copy of a model. [Details](part-2-resource-utilization/README.md).
 
-**Part 3: Configuration search.** Measured many configurations against a 10 ms latency budget. Model Analyzer did not run to completion in this environment (the cause was not identified), so I performed the equivalent search manually with `perf_analyzer`.
+**Part 3: Configuration search.** Measured many configurations against a 10 ms latency budget. Model Analyzer did not run to completion in this environment (the cause was not identified), so I performed the equivalent search manually with `perf_analyzer`. [Details](part-3-configuration-search/README.md).
 
-**Part 4: Inference acceleration.** Compared ONNX Runtime options on the same model. The CUDA options made no difference, while TensorRT with FP16 gave the largest gain. Only speed was measured, not whether predictions stayed identical.
+**Part 4: Inference acceleration.** Compared ONNX Runtime options on the same model. The CUDA options made no difference, while TensorRT with FP16 gave the largest gain. Only speed was measured, not whether predictions stayed identical. [Details](part-4-inference-acceleration/README.md).
 
-**Part 5: Ensembles.** Moved cropping, recognition and decoding into the server, so that a client sends one request and receives the text. The output contained noisy fragments, and the cause was not confirmed.
+**Part 5: Ensembles.** Moved cropping, recognition and decoding into the server, so that a client sends one request and receives the text. The output contained noisy fragments, and the cause was not confirmed. [Details](part-5-ensembles/README.md).
 
-**Part 6: Complex pipelines (Stable Diffusion).** Some pipelines contain loops, so an ensemble is not enough. A Python model controls the flow and calls the text encoder (ONNX Runtime) and the VAE (TensorRT). This pattern is called Business Logic Scripting. Most of the time is spent in the 50-step denoising loop, which runs as plain PyTorch.
+**Part 6: Complex pipelines (Stable Diffusion).** Some pipelines contain loops, so an ensemble is not enough. A Python model controls the flow and calls the text encoder (ONNX Runtime) and the VAE (TensorRT). This pattern is called Business Logic Scripting. Most of the time is spent in the 50-step denoising loop, which runs as plain PyTorch. [Details](part-6-complex-pipelines/README.md).
 
-**Part 7: Iterative scheduling (GPT-2).** With the simple model, one request finishes its tokens before the next request starts. With iterative scheduling, the model generates one token per call and returns the request to the queue, so concurrent requests progress together.
+**Part 7: Iterative scheduling (GPT-2).** With the simple model, one request finishes its tokens before the next request starts. With iterative scheduling, the model generates one token per call and returns the request to the queue, so concurrent requests progress together. [Details](part-7-iterative-scheduling/README.md).
 
-**Part 8: Semantic caching (vLLM backend).** A cache that returns a stored answer when a new prompt is close in meaning to an earlier one. Results will be added here.
+**Part 8: Semantic caching (vLLM backend).** A cache that returns a stored answer when a new prompt is close in meaning to an earlier one. On the sample model, two paraphrased questions were answered about 12 times faster (0.399 s to about 0.033 s), while an unrelated question was not matched. The patch needed a matching release branch (`r24.08`) and an older Theine to run. [Details](part-8-semantic-caching/README.md).
 
 ## Skills demonstrated
 
@@ -68,10 +70,10 @@ Measurements were taken on a shared RTX A4000. They are lower than the guide's A
 git clone https://github.com/triton-inference-server/tutorials.git
 ```
 
-My environment: Ubuntu workstation with four NVIDIA RTX A4000 GPUs (16 GB each) and the 24.08 Triton containers (server, SDK and vLLM images). Each part ran on one idle GPU:
+My environment: Ubuntu workstation with four NVIDIA RTX A4000 GPUs (16 GB each) and the 24.08 Triton containers (server, SDK and vLLM images). Part 1 follows the guide's Quickstart style, where the container runs `tritonserver` directly (see the Part 1 folder). On this shared machine, the later parts ran on one idle GPU, selected with `--gpus device=N`. The container opens a shell, and the server is started inside it:
 
 ```bash
-sudo docker run -it --gpus device=1 --net=host -v $(pwd):/workspace/ nvcr.io/nvidia/tritonserver:24.08-py3 bash
+sudo docker run -it --gpus device=1 --shm-size=256m --net=host -v $(pwd):/workspace/ -v $(pwd)/model_repository:/models nvcr.io/nvidia/tritonserver:24.08-py3 bash
 ```
 
 Inside the container, start the server on a model repository:
@@ -84,6 +86,20 @@ Requests are then sent from a second terminal, usually inside the SDK container 
 
 Model files, downloaded weights and access tokens are not included in this repository.
 
+## Repository layout
+
+```
+part-1-model-deployment/       Part 1: commands, notes and screenshots
+part-2-resource-utilization/   Part 2
+part-3-configuration-search/   Part 3 (includes perf.yaml)
+part-4-inference-acceleration/ Part 4
+part-5-ensembles/              Part 5
+part-6-complex-pipelines/      Part 6
+part-7-iterative-scheduling/   Part 7
+part-8-semantic-caching/       Part 8
+report/                        Hands-on report (PDF)
+```
+
 ## Lessons learned
 
 - **Measure instead of assuming.** The same setting improved one model and had no effect on another.
@@ -93,8 +109,8 @@ Model files, downloaded weights and access tokens are not included in this repos
 
 ## Roadmap
 
-- [ ] Add the Part 8 results
-- [ ] Add a folder for each part with the commands and screenshots
+- [x] Add the Part 8 results
+- [x] Add a folder for each part with the commands and screenshots
 
 ## Acknowledgments
 

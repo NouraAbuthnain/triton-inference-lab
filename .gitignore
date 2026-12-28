@@ -1,0 +1,11 @@
+# model files, caches, environments and secrets are never committed
+*.onnx
+*.plan
+*.pt
+*.pth
+*.safetensors
+*.bin
+venv/
+hf_cache/
+.env
+*.env
